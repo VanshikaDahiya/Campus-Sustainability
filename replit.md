@@ -1,27 +1,40 @@
-# Workspace
+# Campus Sustainability Platform
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+Full-stack gamified campus sustainability app for students and admins. Students register/login, submit real media-backed sustainability actions, view pending/approved/rejected activity, track points, certificates, industrial visits, contests, and leaderboard rank. Admins review submissions, approve/reject actions, create contests, select winners, and award benefits.
 
 ## Stack
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Frontend**: React + TypeScript + Vite, TailwindCSS, shadcn-style UI components, Framer Motion, TanStack Query, Zustand, Zod, jsPDF, PWA support
+- **Backend**: Node.js + Express + TypeScript
+- **Auth**: JWT bearer tokens with bcrypt password hashing
+- **Database**: PostgreSQL with Prisma ORM
+- **Uploads**: Multer local media storage under `artifacts/api-server/uploads`, served through `/api/uploads/*`
+- **API contract**: OpenAPI in `lib/api-spec/openapi.yaml` with generated client/Zod packages
 
 ## Key Commands
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas after OpenAPI edits
+- `pnpm --filter @workspace/api-server run prisma:generate` — generate Prisma client
+- `pnpm --filter @workspace/api-server run prisma:push` — sync Prisma schema to development database
+- `pnpm --filter @workspace/api-server run seed` — seed only the admin account
+- `pnpm --filter @workspace/api-server run dev` — run backend
+- `pnpm --filter @workspace/campus-sustainability run dev` — run frontend
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Seeded Admin
+
+Default admin seed script creates:
+
+- Email: `admin@campus.edu`
+- Password: `Admin@1234`
+
+These can be changed with `ADMIN_EMAIL` and `ADMIN_PASSWORD` before running the seed script.
+
+## Data Rules
+
+- No fake leaderboard, activity, contest, certificate, or industrial visit data is hardcoded.
+- Student submissions are stored as `pending` with uploaded media.
+- Points are credited only when an admin approves an action.
+- Certificates and industrial visit invites are awarded only through admin endpoints.
+- Leaderboards are calculated from real users and approved actions.

@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Campus sustainability platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: actions
+  - name: profile
+  - name: leaderboard
+  - name: contests
+  - name: benefits
+  - name: admin
+security:
+  - bearerAuth: []
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
-      summary: Health check
-      description: Returns server health status
+      security: []
       responses:
         "200":
           description: Healthy
@@ -24,13 +30,627 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "200":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /dashboard/me:
+    get:
+      operationId: getMyDashboard
+      tags: [profile]
+      responses:
+        "200":
+          description: Student dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /actions:
+    post:
+      operationId: createAction
+      tags: [actions]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/CreateActionBody"
+      responses:
+        "200":
+          description: Action created pending review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Action"
+  /actions/me:
+    get:
+      operationId: getMyActions
+      tags: [actions]
+      parameters:
+        - in: query
+          name: type
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/ActionStatus"
+      responses:
+        "200":
+          description: My actions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Action"
+  /actions/{id}:
+    get:
+      operationId: getAction
+      tags: [actions]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Action details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Action"
+  /profile/{id}:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+        - in: query
+          name: type
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/ActionStatus"
+      responses:
+        "200":
+          description: Profile details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+  /profile/picture:
+    post:
+      operationId: uploadProfilePicture
+      tags: [profile]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required: [file]
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      parameters:
+        - in: query
+          name: period
+          required: true
+          schema:
+            $ref: "#/components/schemas/LeaderboardPeriod"
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaderboardResponse"
+  /admin/students:
+    get:
+      operationId: getAdminStudents
+      tags: [admin]
+      responses:
+        "200":
+          description: Students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+  /admin/actions:
+    get:
+      operationId: getAdminActions
+      tags: [admin]
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: "#/components/schemas/ActionStatus"
+      responses:
+        "200":
+          description: All actions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActionWithUser"
+  /admin/actions/{id}/approve:
+    patch:
+      operationId: approveAction
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewActionBody"
+      responses:
+        "200":
+          description: Approved action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Action"
+  /admin/actions/{id}/reject:
+    patch:
+      operationId: rejectAction
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectActionBody"
+      responses:
+        "200":
+          description: Rejected action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Action"
+  /admin/contests:
+    post:
+      operationId: createContest
+      tags: [contests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateContestBody"
+      responses:
+        "200":
+          description: Created contest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contest"
+  /contests:
+    get:
+      operationId: getContests
+      tags: [contests]
+      responses:
+        "200":
+          description: Contests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contest"
+  /contests/{id}:
+    get:
+      operationId: getContest
+      tags: [contests]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Contest details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContestDetails"
+  /contests/{id}/join:
+    post:
+      operationId: joinContest
+      tags: [contests]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Joined contest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContestParticipant"
+  /admin/contests/{id}/select-winners:
+    post:
+      operationId: selectContestWinners
+      tags: [contests]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelectWinnersBody"
+      responses:
+        "200":
+          description: Winners selected
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContestWinner"
+  /admin/award-certificate:
+    post:
+      operationId: awardCertificate
+      tags: [benefits]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardCertificateBody"
+      responses:
+        "200":
+          description: Awarded certificate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+  /admin/award-industrial-visit:
+    post:
+      operationId: awardIndustrialVisit
+      tags: [benefits]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AwardIndustrialVisitBody"
+      responses:
+        "200":
+          description: Awarded visit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IndustrialVisit"
+  /me/certificates:
+    get:
+      operationId: getMyCertificates
+      tags: [benefits]
+      responses:
+        "200":
+          description: Certificates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Certificate"
+  /me/industrial-visits:
+    get:
+      operationId: getMyIndustrialVisits
+      tags: [benefits]
+      responses:
+        "200":
+          description: Industrial visits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IndustrialVisit"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdParam:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
       properties:
         status:
           type: string
-      required:
-        - status
-
+      required: [status]
+    Role:
+      type: string
+      enum: [student, admin]
+    ActionStatus:
+      type: string
+      enum: [pending, approved, rejected]
+    LeaderboardPeriod:
+      type: string
+      enum: [weekly, monthly, alltime]
+    BenefitLevel:
+      type: string
+      enum: [Bronze, Silver, Gold]
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        points: { type: integer }
+        profilePic: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+      required: [id, name, email, role, points, createdAt]
+    RegisterBody:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 6 }
+        role: { $ref: "#/components/schemas/Role" }
+      required: [name, email, password, role]
+    LoginBody:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+      required: [email, password, role]
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        user: { $ref: "#/components/schemas/User" }
+      required: [token, user]
+    CreateActionBody:
+      type: object
+      properties:
+        type: { type: string }
+        media:
+          type: string
+          format: binary
+      required: [type, media]
+    Action:
+      type: object
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        type: { type: string }
+        mediaUrl: { type: string }
+        points: { type: integer }
+        status: { $ref: "#/components/schemas/ActionStatus" }
+        timestamp: { type: string, format: date-time }
+        reviewNote: { type: string, nullable: true }
+      required: [id, userId, type, mediaUrl, points, status, timestamp]
+    ActionWithUser:
+      allOf:
+        - $ref: "#/components/schemas/Action"
+        - type: object
+          properties:
+            user:
+              $ref: "#/components/schemas/User"
+          required: [user]
+    ReviewActionBody:
+      type: object
+      properties:
+        points: { type: integer, minimum: 1 }
+        note: { type: string }
+    RejectActionBody:
+      type: object
+      properties:
+        note: { type: string }
+    Certificate:
+      type: object
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        title: { type: string }
+        level: { $ref: "#/components/schemas/BenefitLevel" }
+        issuedAt: { type: string, format: date-time }
+      required: [id, userId, title, level, issuedAt]
+    IndustrialVisit:
+      type: object
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        companyName: { type: string }
+        visitDate: { type: string, format: date-time }
+        status: { type: string }
+      required: [id, userId, companyName, visitDate, status]
+    Contest:
+      type: object
+      properties:
+        id: { type: string }
+        adminId: { type: string }
+        title: { type: string }
+        description: { type: string }
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time }
+        rules: { type: string }
+        reward: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, adminId, title, description, startDate, endDate, rules, reward, createdAt]
+    ContestParticipant:
+      type: object
+      properties:
+        contestId: { type: string }
+        userId: { type: string }
+        joinedAt: { type: string, format: date-time }
+      required: [contestId, userId, joinedAt]
+    ContestWinner:
+      type: object
+      properties:
+        id: { type: string }
+        contestId: { type: string }
+        userId: { type: string }
+        prize: { type: string }
+        selectedAt: { type: string, format: date-time }
+      required: [id, contestId, userId, prize, selectedAt]
+    ContestDetails:
+      allOf:
+        - $ref: "#/components/schemas/Contest"
+        - type: object
+          properties:
+            participants:
+              type: array
+              items:
+                $ref: "#/components/schemas/User"
+            winners:
+              type: array
+              items:
+                $ref: "#/components/schemas/ContestWinner"
+          required: [participants, winners]
+    CreateContestBody:
+      type: object
+      properties:
+        title: { type: string, minLength: 3 }
+        description: { type: string, minLength: 5 }
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time }
+        rules: { type: string }
+        reward: { type: string }
+      required: [title, description, startDate, endDate, rules, reward]
+    SelectWinnersBody:
+      type: object
+      properties:
+        winners:
+          type: array
+          items:
+            type: object
+            properties:
+              userId: { type: string }
+              prize: { type: string }
+            required: [userId, prize]
+      required: [winners]
+    AwardCertificateBody:
+      type: object
+      properties:
+        userId: { type: string }
+        title: { type: string }
+        level: { $ref: "#/components/schemas/BenefitLevel" }
+      required: [userId, title, level]
+    AwardIndustrialVisitBody:
+      type: object
+      properties:
+        userId: { type: string }
+        companyName: { type: string }
+        visitDate: { type: string, format: date-time }
+        status: { type: string }
+      required: [userId, companyName, visitDate, status]
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank: { type: integer }
+        user: { $ref: "#/components/schemas/User" }
+        points: { type: integer }
+        isCurrentUser: { type: boolean }
+      required: [rank, user, points, isCurrentUser]
+    LeaderboardResponse:
+      type: object
+      properties:
+        period: { $ref: "#/components/schemas/LeaderboardPeriod" }
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+      required: [period, entries]
+    DashboardSummary:
+      type: object
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+        weeklyPoints: { type: integer }
+        certificateProgress: { type: integer }
+        nextThreshold: { type: integer }
+        recentActions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Action"
+        certificatesCount: { type: integer }
+        visitsCount: { type: integer }
+      required: [user, weeklyPoints, certificateProgress, nextThreshold, recentActions, certificatesCount, visitsCount]
+    Profile:
+      type: object
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+        rank: { type: integer }
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Action"
+        certificates:
+          type: array
+          items:
+            $ref: "#/components/schemas/Certificate"
+        industrialVisits:
+          type: array
+          items:
+            $ref: "#/components/schemas/IndustrialVisit"
+      required: [user, rank, actions, certificates, industrialVisits]
