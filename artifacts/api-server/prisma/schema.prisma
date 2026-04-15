@@ -3,25 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
-}
-
-enum Role {
-  student
-  admin
-}
-
-enum ActionStatus {
-  pending
-  approved
-  rejected
-}
-
-enum BenefitLevel {
-  Bronze
-  Silver
-  Gold
 }
 
 model User {
@@ -29,7 +12,7 @@ model User {
   name               String
   email              String               @unique
   password           String
-  role               Role                 @default(student)
+  role               String               @default("student")
   points             Int                  @default(0)
   profilePic         String?
   createdAt          DateTime             @default(now())
@@ -42,15 +25,15 @@ model User {
 }
 
 model Action {
-  id         String       @id @default(uuid())
+  id         String   @id @default(uuid())
   userId     String
   type       String
   mediaUrl   String
-  points     Int          @default(0)
-  status     ActionStatus @default(pending)
-  timestamp  DateTime     @default(now())
+  points     Int      @default(0)
+  status     String   @default("pending")
+  timestamp  DateTime @default(now())
   reviewNote String?
-  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([status])
@@ -96,12 +79,12 @@ model ContestWinner {
 }
 
 model Certificate {
-  id       String       @id @default(uuid())
+  id       String   @id @default(uuid())
   userId   String
   title    String
-  level    BenefitLevel
-  issuedAt DateTime     @default(now())
-  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level    String
+  issuedAt DateTime @default(now())
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
